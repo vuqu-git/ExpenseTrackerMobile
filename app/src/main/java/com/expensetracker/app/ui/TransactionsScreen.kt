@@ -3,7 +3,6 @@
 package com.expensetracker.app.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -29,10 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,8 +76,8 @@ fun TransactionsScreen(vm: AppViewModel) {
                 )
             }
         } else {
-            // v1.8: cumulative sum of the filtered transactions, shown in "All" mode.
-            if (!ui.monthMode) CumulativeCard(filtered, ledgerCurrency(d, ui.ledgerId))
+            // v1.9: cumulative sum of the filtered transactions in both Month and All mode (no graph).
+            CumulativeCard(filtered, ledgerCurrency(d, ui.ledgerId))
             LazyColumn(Modifier.weight(1f)) {
                 val groups: Map<String, List<Tx>> = if (ui.monthMode)
                     filtered.groupBy { it.date }.toSortedMap(compareByDescending { it })
@@ -221,13 +216,12 @@ fun PeriodFilterSheet(vm: AppViewModel, ui: UiState, dismiss: () -> Unit) {
     )
 }
 
-/** v1.8: cumulative sum of the filtered transactions — totals + running-net sparkline. */
+/** v1.9: cumulative sum of the filtered transactions — totals only, no graph (sparkline removed in v1.9). */
 @Composable
 fun CumulativeCard(txs: List<Tx>, currency: String) {
     val income = txs.filter { it.direction == "income" }.sumOf { it.amount }
     val expenses = txs.filter { it.direction == "expense" }.sumOf { it.amount }
     val net = income - expenses
-    val asc = txs.sortedWith(compareBy<Tx> { it.date }.thenBy { it.id })
 
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -247,49 +241,7 @@ fun CumulativeCard(txs: List<Tx>, currency: String) {
                 Text("−${Currencies.format(expenses, currency)}", color = C.Expense, fontSize = 11.5.sp)
                 Text("${txs.size} transaction${if (txs.size == 1) "" else "s"}", color = C.Mut, fontSize = 11.5.sp)
             }
-            Spacer(Modifier.height(8.dp))
-            CumulativeChart(asc, Modifier.fillMaxWidth().height(56.dp))
-            Spacer(Modifier.height(2.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(Dates.fmtDayShort(asc.first().date), color = C.Faint, fontSize = 10.sp)
-                Text(Dates.fmtDayShort(asc.last().date), color = C.Faint, fontSize = 10.sp)
-            }
         }
-    }
-}
-
-/** Running cumulative net over time; txs must be chronological (ascending). */
-@Composable
-private fun CumulativeChart(txs: List<Tx>, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        if (txs.isEmpty()) return@Canvas
-        val sums = ArrayList<Double>(txs.size + 1)
-        sums.add(0.0)
-        var run = 0.0
-        txs.forEach { run += if (it.direction == "income") it.amount else -it.amount; sums.add(run) }
-        val maxAbs = sums.maxOf { kotlin.math.abs(it) }.coerceAtLeast(0.01)
-        val w = size.width
-        val h = size.height
-        val pad = 3f
-        fun y(v: Double): Float = (pad + ((maxAbs - v) / (2.0 * maxAbs)) * (h - 2 * pad)).toFloat()
-        val lastX = w - pad
-        val stepX = if (sums.size > 1) (lastX - pad) / (sums.size - 1) else 0f
-
-        val path = Path()
-        sums.forEachIndexed { i, v ->
-            val x = pad + i * stepX
-            if (i == 0) path.moveTo(x, y(v)) else path.lineTo(x, y(v))
-        }
-        val fill = Path()
-        fill.addPath(path)
-        fill.lineTo(lastX, h)
-        fill.lineTo(pad, h)
-        fill.close()
-
-        drawLine(C.Outline, Offset(pad, y(0.0)), Offset(lastX, y(0.0)), strokeWidth = 1f)
-        drawPath(fill, color = C.Pri.copy(alpha = 0.15f))
-        drawPath(path, color = C.Pri, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(C.Pri, radius = 3f, center = Offset(lastX, y(sums.last())))
     }
 }
 

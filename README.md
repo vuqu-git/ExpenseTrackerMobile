@@ -3,7 +3,7 @@
 Personal expense-tracking Android app built to the **Requirements Specification v1.6**.
 Single user, single device, fully offline, dark mode only.
 
-**Current version: v1.8** (versionCode 2). Upgrading from any earlier version keeps all
+**Current version: v1.9** (versionCode 2). Upgrading from any earlier version keeps all
 local data (no DB schema change), and backups exported by v1.0–v1.7 still restore.
 
 ## Tech stack
