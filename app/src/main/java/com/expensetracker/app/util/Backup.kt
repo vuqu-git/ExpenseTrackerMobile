@@ -23,8 +23,9 @@ data class BackupData(
 
 /** Full relational JSON backup & Strict-Replace restore (FR-BK-01 / FR-BK-02). */
 object Backup {
+    // v1.8: schema unchanged since v1.0 — backups from every earlier version still restore.
     const val SCHEMA_VERSION = 1
-    const val APP_VERSION = "1.0"
+    const val APP_VERSION = "1.8"
 
     fun build(snap: Snapshot, homeCurrency: String): String {
         val root = JSONObject()

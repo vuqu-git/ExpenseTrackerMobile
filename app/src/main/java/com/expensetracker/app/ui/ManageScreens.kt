@@ -138,6 +138,34 @@ private fun templateSummary(d: Data, t: Template): String {
 
 // ============ categories ============
 
+/**
+ * Category color palette.
+ * First 14 = the v1.0–v1.7 pastel colors, unchanged on purpose so existing categories
+ * keep matching swatches and old backups restore visually identical.
+ * Last 14 = added in v1.8: vivid/deep/neutral tones chosen to be clearly distinct
+ * from every original pastel (deep versions of the same hue plus brown & slate).
+ */
+private val CATEGORY_PALETTE = listOf(
+    // ---- v1.0 originals — DO NOT CHANGE ----
+    "#F2A2FF", "#FF9EC4", "#FF8A80", "#FFAB8A", "#FFC27A", "#E8E27A", "#B6F27A",
+    "#7CDE8B", "#63DFC0", "#7DD8FF", "#8FC7FF", "#A9B8FF", "#C9B9FF", "#E6CCFF",
+    // ---- v1.8 additions ----
+    "#9C27B0", // deep purple
+    "#F50057", // hot pink
+    "#FF1744", // vivid red
+    "#DD2C00", // burnt orange
+    "#FF6D00", // vivid orange
+    "#FFD600", // vivid yellow
+    "#AEEA00", // lime
+    "#00C853", // vivid green
+    "#00BFA5", // deep teal
+    "#0091EA", // vivid blue
+    "#2962FF", // royal blue
+    "#6200EA", // indigo
+    "#8D6E63", // brown
+    "#546E7A"  // slate grey
+)
+
 @Composable
 fun ManageCategoriesScreen(vm: AppViewModel) {
     val d = vm.data.collectAsState().value
@@ -183,8 +211,6 @@ fun CategoryFormScreen(vm: AppViewModel, editingId: Long?) {
     val d = vm.data.collectAsState().value
     val f = vm.catForm.collectAsState().value
     var askDelete by remember { mutableStateOf(false) }
-    val palette = listOf("#F2A2FF", "#FF9EC4", "#FF8A80", "#FFAB8A", "#FFC27A", "#E8E27A", "#B6F27A",
-        "#7CDE8B", "#63DFC0", "#7DD8FF", "#8FC7FF", "#A9B8FF", "#C9B9FF", "#E6CCFF")
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         SubBar(if (editingId == null) "New category" else "Edit category", { vm.pop() }) {
@@ -200,26 +226,22 @@ fun CategoryFormScreen(vm: AppViewModel, editingId: Long?) {
 
         FieldLabel("Color *")
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                palette.take(7).forEach { c ->
-                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
-                        .background(parseColorHex(c))
-                        .clickable { vm.updateCatForm { it.copy(color = c, errColor = false) } }
-                        .then(if (f.color == c) Modifier.border(2.dp, Color.Black, RoundedCornerShape(12.dp))
-                            .border(4.dp, C.Fg, RoundedCornerShape(12.dp)) else Modifier))
+            // v1.8: 28 colors rendered as rows of 7 (was 2 rows of 14 / 7).
+            CATEGORY_PALETTE.chunked(7).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { c ->
+                        Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+                            .background(parseColorHex(c))
+                            .clickable { vm.updateCatForm { it.copy(color = c, errColor = false) } }
+                            .then(if (f.color == c) Modifier.border(2.dp, Color.Black, RoundedCornerShape(12.dp))
+                                .border(4.dp, C.Fg, RoundedCornerShape(12.dp)) else Modifier))
+                    }
+                    // pad the last row so swatches keep equal widths
+                    repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                palette.drop(7).forEach { c ->
-                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp))
-                        .background(parseColorHex(c))
-                        .clickable { vm.updateCatForm { it.copy(color = c, errColor = false) } }
-                        .then(if (f.color == c) Modifier.border(2.dp, Color.Black, RoundedCornerShape(12.dp))
-                            .border(4.dp, C.Fg, RoundedCornerShape(12.dp)) else Modifier))
-                }
-            }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(2.dp))
             Text("Preview:", color = C.Faint, fontSize = 11.5.sp)
             Spacer(Modifier.height(6.dp))
             if (f.color != null && f.name.isNotBlank()) {

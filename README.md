@@ -3,6 +3,9 @@
 Personal expense-tracking Android app built to the **Requirements Specification v1.6**.
 Single user, single device, fully offline, dark mode only.
 
+**Current version: v1.8** (versionCode 2). Upgrading from any earlier version keeps all
+local data (no DB schema change), and backups exported by v1.0–v1.7 still restore.
+
 ## Tech stack
 - Kotlin + Jetpack Compose
 - Material 3 (dark / pure-black OLED theme)
@@ -11,10 +14,14 @@ Single user, single device, fully offline, dark mode only.
 
 ## Features
 - Transactions: add/edit/delete, search, filter by direction / category / note text
-- Per-ledger categories (user-choosable colors) and transaction templates with optional prefills
+- Per-ledger categories (user-choosable colors — 28-color palette since v1.8; the original
+  14 pastels kept, 14 vivid/deep tones added) and transaction templates with optional prefills
+- Amount field accepts a leading dot (".9" is saved as 0.9) — v1.8
 - Home ledger + multiple trip ledgers, each with its own currency
 - Monthly overview: totals, last-4 transactions, expenses donut with tappable legend
 - Transactions view: month mode / all mode
+- "All" mode: custom start/end period filter (dates inclusive, both ends optional) — v1.8
+- "All" mode: cumulative-sum card with running-net sparkline for the filtered list — v1.8
 - Cumulative balance table (home ledger only, trips excluded)
 - Embedded calculator modal in the amount field (+ - × ÷ parentheses %)
 - CSV export (home date range / whole trip / all ledgers lifetime / categories / templates / trips)

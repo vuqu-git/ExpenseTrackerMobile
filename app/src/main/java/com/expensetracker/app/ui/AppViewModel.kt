@@ -49,7 +49,9 @@ data class UiState(
     val search: String = "",
     val dirFilter: String? = null,
     val catFilter: Long? = null,
-    val uncatFilter: Boolean = false
+    val uncatFilter: Boolean = false,
+    val rangeStart: String? = null, // v1.8: custom period start (ISO, inclusive; "All" mode only)
+    val rangeEnd: String? = null    // v1.8: custom period end (ISO, inclusive; null = open end)
 )
 
 sealed class Screen {
@@ -198,7 +200,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setLedger(id: Long) {
-        _ui.update { it.copy(ledgerId = id, catFilter = null, uncatFilter = false) }
+        _ui.update { it.copy(ledgerId = id, catFilter = null, uncatFilter = false, rangeStart = null, rangeEnd = null) }
         viewModelScope.launch { repo.putSetting("last_ledger", id.toString()) }
     }
 
@@ -214,13 +216,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setCatFilter(id: Long) = _ui.update { it.copy(catFilter = id, uncatFilter = false) }
     fun setUncatFilter() = _ui.update { it.copy(catFilter = null, uncatFilter = true) }
     fun clearCatFilter() = _ui.update { it.copy(catFilter = null, uncatFilter = false) }
-    fun clearFilters() = _ui.update { it.copy(search = "", dirFilter = null, catFilter = null, uncatFilter = false) }
+
+    /** v1.8: custom period filter for "All" mode; either end may be null (open-ended). */
+    fun setRangeFilter(start: String?, end: String?) =
+        _ui.update { it.copy(rangeStart = start, rangeEnd = end) }
+
+    fun clearFilters() = _ui.update {
+        it.copy(search = "", dirFilter = null, catFilter = null, uncatFilter = false,
+            rangeStart = null, rangeEnd = null)
+    }
 
     /** FR-OV-04: legend tap filters the month's transaction list to that category. */
     fun legendTap(catId: Long?) {
         setTab(Tabs.TRANSACTIONS)
         _ui.update {
-            it.copy(monthMode = true, catFilter = catId, uncatFilter = catId == null, dirFilter = null, search = "")
+            it.copy(monthMode = true, catFilter = catId, uncatFilter = catId == null,
+                dirFilter = null, search = "", rangeStart = null, rangeEnd = null)
         }
     }
 
@@ -562,7 +573,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _restore.value = null
             _ui.update {
                 it.copy(tab = Tabs.OVERVIEW, ledgerId = HOME_LEDGER, month = YearMonth.now(),
-                    monthMode = true, search = "", dirFilter = null, catFilter = null, uncatFilter = false)
+                    monthMode = true, search = "", dirFilter = null, catFilter = null, uncatFilter = false,
+                    rangeStart = null, rangeEnd = null)
             }
             _stack.value = emptyList()
             toast("Database restored — ${b.transactions.size} transactions imported")

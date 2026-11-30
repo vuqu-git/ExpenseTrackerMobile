@@ -73,6 +73,13 @@ fun txCurrency(d: Data, t: Tx): String = ledgerCurrency(d, t.ledgerId)
 fun filteredTx(d: Data, ui: UiState): List<Tx> {
     var list = d.txs.filter { it.ledgerId == ui.ledgerId }
     if (ui.monthMode) list = list.filter { it.date.startsWith(ui.month.toString()) }
+    else {
+        // v1.8: custom start/end period filter, "All" mode only; ISO dates compare chronologically.
+        val from = ui.rangeStart
+        val to = ui.rangeEnd
+        if (from != null) list = list.filter { it.date >= from }
+        if (to != null) list = list.filter { it.date <= to }
+    }
     if (ui.dirFilter != null) list = list.filter { it.direction == ui.dirFilter }
     if (ui.catFilter != null) list = list.filter { it.categoryId == ui.catFilter }
     if (ui.uncatFilter) list = list.filter { catOf(d, it.categoryId) == null }
@@ -85,7 +92,8 @@ fun filteredTx(d: Data, ui: UiState): List<Tx> {
 
 fun parseAmountInput(s: String): Double? {
     val t = s.trim().replace(',', '.')
-    if (!Regex("^\\d+(\\.\\d+)?$").matches(t)) return null
+    // v1.8: a leading dot is accepted (".9" == "0.9"); a bare "." or empty is still rejected.
+    if (!Regex("^(?:\\d+(?:\\.\\d+)?|\\.\\d+)$").matches(t)) return null
     val v = t.toDouble()
     return if (v > 0) v else null
 }
